@@ -1,0 +1,11 @@
+{
+  "name": "SSE-NEW",
+  "install": "npm ci",
+  "terminals": [
+    {
+      "name": "sse-server",
+      "command": "npm start"
+    }
+  ],
+  "ports": [3000]
+}

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SSE-NEW · Server-Sent Events demo</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --accent: #38bdf8;
+        --accent-2: #a78bfa;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --ok: #22c55e;
+        --bad: #ef4444;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: radial-gradient(1200px 600px at 80% -10%, #1e293b, var(--bg));
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        width: 100%;
+        max-width: 760px;
+        background: var(--panel);
+        border: 1px solid #334155;
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        overflow: hidden;
+      }
+      header {
+        padding: 24px 28px;
+        border-bottom: 1px solid #334155;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      h1 { font-size: 20px; margin: 0; letter-spacing: 0.3px; }
+      h1 span { color: var(--accent); }
+      .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #0b1220;
+        border: 1px solid #334155;
+        white-space: nowrap;
+      }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+      .dot.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+      .dot.bad { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+      .metrics { display: flex; gap: 12px; padding: 20px 28px; flex-wrap: wrap; }
+      .metric {
+        flex: 1 1 140px;
+        background: #0b1220;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .metric .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; }
+      .metric .value { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--accent-2); }
+      .log-wrap { padding: 0 28px 24px; }
+      .log-title { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; margin: 12px 0 8px; }
+      #log {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        max-height: 260px;
+        overflow-y: auto;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        background: #0b1220;
+      }
+      #log li {
+        padding: 10px 14px;
+        border-bottom: 1px solid #1f2937;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+      }
+      #log li:last-child { border-bottom: none; }
+      .tag {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #1e293b;
+        color: var(--accent);
+        border: 1px solid #334155;
+      }
+      .tag.welcome { color: var(--ok); }
+      .tag.presence { color: var(--accent-2); }
+      .time { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <header>
+        <div>
+          <h1>SSE-<span>NEW</span></h1>
+          <div class="sub">Live Server-Sent Events over a single HTTP connection</div>
+        </div>
+        <div class="status">
+          <span id="dot" class="dot"></span>
+          <span id="status-text">Connecting…</span>
+        </div>
+      </header>
+
+      <section class="metrics">
+        <div class="metric">
+          <div class="label">Events received</div>
+          <div class="value" id="count">0</div>
+        </div>
+        <div class="metric">
+          <div class="label">Connected clients</div>
+          <div class="value" id="clients">–</div>
+        </div>
+        <div class="metric">
+          <div class="label">Latest value</div>
+          <div class="value" id="latest">–</div>
+        </div>
+      </section>
+
+      <div class="log-wrap">
+        <div class="log-title">Event stream</div>
+        <ul id="log"></ul>
+      </div>
+    </main>
+
+    <script>
+      const dot = document.getElementById('dot');
+      const statusText = document.getElementById('status-text');
+      const countEl = document.getElementById('count');
+      const clientsEl = document.getElementById('clients');
+      const latestEl = document.getElementById('latest');
+      const log = document.getElementById('log');
+
+      let count = 0;
+
+      function addLog(type, text) {
+        const li = document.createElement('li');
+        const tag = document.createElement('span');
+        tag.className = 'tag ' + type;
+        tag.textContent = type;
+        const time = document.createElement('span');
+        time.className = 'time';
+        time.textContent = new Date().toLocaleTimeString();
+        const body = document.createElement('span');
+        body.textContent = text;
+        li.append(tag, time, body);
+        log.prepend(li);
+        while (log.children.length > 50) log.removeChild(log.lastChild);
+      }
+
+      function bump() {
+        count += 1;
+        countEl.textContent = String(count);
+      }
+
+      const source = new EventSource('/api/events');
+
+      source.addEventListener('open', () => {
+        dot.className = 'dot ok';
+        statusText.textContent = 'Connected';
+      });
+
+      source.addEventListener('welcome', (e) => {
+        const data = JSON.parse(e.data);
+        bump();
+        clientsEl.textContent = data.clients;
+        addLog('welcome', data.message);
+      });
+
+      source.addEventListener('presence', (e) => {
+        const data = JSON.parse(e.data);
+        bump();
+        clientsEl.textContent = data.clients;
+        addLog('presence', `Connected clients: ${data.clients}`);
+      });
+
+      source.addEventListener('tick', (e) => {
+        const data = JSON.parse(e.data);
+        bump();
+        latestEl.textContent = data.value;
+        addLog('tick', `value=${data.value} @ ${data.time}`);
+      });
+
+      source.addEventListener('error', () => {
+        dot.className = 'dot bad';
+        statusText.textContent = 'Reconnecting…';
+      });
+    </script>
+  </body>
+</html>
