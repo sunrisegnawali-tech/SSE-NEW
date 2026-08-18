@@ -1,0 +1,26 @@
+{
+  "name": "sse-new",
+  "version": "1.0.0",
+  "description": "A minimal Server-Sent Events (SSE) demo: an Express server that streams live events to a browser client over a single long-lived HTTP connection.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "sse",
+    "server-sent-events",
+    "express",
+    "eventsource",
+    "streaming"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
