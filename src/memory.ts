@@ -32,7 +32,7 @@ export class SharedMemory {
       return "";
     }
     return turns
-      .map((turn) => `${turn.role === "caller" ? "Caller" : "Helios"} (${turn.direction}): ${turn.text}`)
+      .map((turn) => `${turn.role === "caller" ? "Caller" : "Eve"} (${turn.direction}): ${turn.text}`)
       .join("\n");
   }
 }

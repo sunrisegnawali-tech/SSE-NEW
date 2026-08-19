@@ -23,8 +23,13 @@ test("inbound and outbound share one doctrine prompt", () => {
   assert.equal(outbound.includes(base), true);
   assert.match(inbound, /## Verified knowledge/);
   assert.match(outbound, /## Verified knowledge/);
-  assert.match(inbound, /You are Helios/);
-  assert.match(outbound, /You are Helios/);
+  assert.match(inbound, /You are Eve/);
+  assert.match(outbound, /You are Eve/);
+  assert.doesNotMatch(inbound, /You are Helios/);
+  assert.match(inbound, /Australian English/);
+  assert.match(inbound, /verify address and mobile before you go further/i);
+  assert.match(inbound, /Do not invent bill dollars/);
+  assert.match(inbound, /Helios is the CEO/);
   assert.match(inbound, new RegExp(REFUSAL_PRICE));
   assert.match(outbound, new RegExp(REFUSAL_FREE));
   assert.match(base, new RegExp(REFUSAL_OUTBOUND));

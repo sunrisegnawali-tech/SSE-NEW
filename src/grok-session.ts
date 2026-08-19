@@ -96,7 +96,7 @@ export function buildSessionUpdate(
             model: "grok-transcribe",
             language_hint: "en",
             keyterms: [
-              "Helios",
+              "Eve",
               "Sunrise Saves Energy",
               "Victorian Energy Upgrades",
               "VEU",

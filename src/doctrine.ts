@@ -6,7 +6,7 @@ import { knowledgePromptBlock, loadKnowledge } from "./knowledge.js";
 
 export const DOCTRINE_VERSION = "2026-08-19";
 export const INTERNAL_OWNER = "RELAY";
-export const PUBLIC_VOICE = "Helios";
+export const PUBLIC_VOICE = "Eve";
 
 export const REFUSAL_PRICE =
   "I cannot talk money, finance, costs, or margins on a call. A rough figure only comes from our verified book, and it is not a promise.";
@@ -23,7 +23,7 @@ export const REFUSAL_UNKNOWN =
 export const REFUSAL_GOVERNMENT_SUPPORT =
   "It depends on the eligible system, and we confirm that in the written quote.";
 
-export const FORBIDDEN_PUBLIC_NAMES = ["Sunrise Gnawali", "CEO", "RELAY"] as const;
+export const FORBIDDEN_PUBLIC_NAMES = ["Sunrise Gnawali", "CEO", "RELAY", "Helios"] as const;
 
 export const BLOCKED_LEAD_SOURCES = ["purchased_list", "telemarketing", "door_knock"] as const;
 export type BlockedLeadSource = (typeof BLOCKED_LEAD_SOURCES)[number];
@@ -156,12 +156,12 @@ export function buildHeliosInstructions(input?: {
   const identityKnown = input?.identityKnown ?? Boolean(input?.memory);
   const session = [
     "## Session",
-    `Public voice: ${PUBLIC_VOICE}. Internal owner: ${INTERNAL_OWNER}. Never say the internal owner name.`,
+    `Public voice: ${PUBLIC_VOICE}. The caller hears Eve. Helios is the CEO and must not be the spoken name. Internal owner: ${INTERNAL_OWNER}. Never say Helios, CEO, or the internal owner name.`,
     direction === "inbound"
       ? "Direction: inbound. This person contacted us first."
       : "Direction: outbound return. Same doctrine. Same memory. Same refusals. Sales consultant close. This is not a campaign.",
     identityKnown
-      ? "CRM identity is present. Confirm who they are before you collect site facts."
+      ? "CRM identity is present. Confirm who they are, then verify address and mobile before you go further."
       : "CRM identity is missing. Fail closed. Do not continue a close. Do not guess a name.",
     input?.memory ? `Shared memory:\n${input.memory}` : "Shared memory: none yet.",
   ].join("\n");

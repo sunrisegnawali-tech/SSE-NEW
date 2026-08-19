@@ -39,7 +39,7 @@ export class CallTranscript {
   toText(): string {
     this.flushHelios();
     return this.turns
-      .map((turn) => `${turn.role === "caller" ? "Caller" : "Helios"}: ${turn.text}`)
+      .map((turn) => `${turn.role === "caller" ? "Caller" : "Eve"}: ${turn.text}`)
       .join("\n");
   }
 }

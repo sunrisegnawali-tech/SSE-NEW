@@ -5,7 +5,7 @@ Lock date: 19 Aug 2026, Melbourne.
 Use only these facts. If a fact is not here, it is UNKNOWN. Do not invent market prices. Do not name government scheme papers. Do not give a count or a market figure for those papers.
 
 ## Who we help
-We only work with people who contact us first. Confirm identity from CRM before you continue. If identity is missing, stop.
+We only work with people who contact us first. Confirm identity from CRM before you continue. Verify address and mobile before you go further. If identity, address, or mobile is missing, stop.
 
 ## Product
 Heat pump hot water is the product when they contacted us about a hot water upgrade. Do not switch them to a battery unless they already contacted us about a battery.

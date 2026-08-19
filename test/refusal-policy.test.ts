@@ -14,9 +14,10 @@ import {
   namesCertificates,
 } from "../src/policy.js";
 
-test("Helios prompt includes the locked refusal lines", () => {
+test("Eve prompt includes the locked refusal lines", () => {
   const prompt = buildHeliosInstructions();
-  assert.match(prompt, /You are Helios/);
+  assert.match(prompt, /You are Eve/);
+  assert.doesNotMatch(prompt, /You are Helios/);
   assert.match(prompt, new RegExp(REFUSAL_PRICE));
   assert.match(prompt, new RegExp(REFUSAL_FREE));
   assert.match(prompt, new RegExp(REFUSAL_OUTBOUND));
@@ -51,5 +52,6 @@ test("policy flags price, free, and qualify claims", () => {
 test("public face must not be a named person or CEO title", () => {
   assert.equal(containsForbiddenIdentity("Hi, this is Sunrise Gnawali"), true);
   assert.equal(containsForbiddenIdentity("I am the CEO"), true);
-  assert.equal(containsForbiddenIdentity("Hi, this is Helios from Sunrise Saves Energy"), false);
+  assert.equal(containsForbiddenIdentity("Hi, this is Helios from Sunrise Saves Energy"), true);
+  assert.equal(containsForbiddenIdentity("Hi, this is Eve from Sunrise Saves Energy"), false);
 });

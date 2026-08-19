@@ -349,7 +349,7 @@ async function safeGhlWrite(
       const caller = line.startsWith("Caller: ");
       memory.append(GHL_TEST_CONTACT_ID, {
         role: caller ? "caller" : "helios",
-        text: line.replace(/^Caller: |^Helios: /, ""),
+        text: line.replace(/^Caller: |^Helios: |^Eve: /, ""),
         direction: transcript.direction ?? "inbound",
       });
     }

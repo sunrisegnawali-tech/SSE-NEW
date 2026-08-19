@@ -25,14 +25,14 @@ test("built payload can only target the existing test contact", () => {
   const payload = buildGhlInboundPayload({
     callSid: "CA123",
     from: "+61400000000",
-    transcript: "Caller: hello\nHelios: hi",
+    transcript: "Caller: hello\nEve: hi",
     recordingUrl: "https://api.twilio.com/recordings/RE123",
   });
 
   assert.equal(payload.contactId, GHL_TEST_CONTACT_ID);
   assert.equal(payload.contactId, "I0TJEjUvVJ2klfbX1OPb");
   assert.equal(payload.type, "Custom");
-  assert.match(payload.message, /Helios inbound call transcript/);
+  assert.match(payload.message, /Eve inbound call transcript/);
   assert.deepEqual(payload.attachments, ["https://api.twilio.com/recordings/RE123"]);
   assert.match(payload.idempotencyKey, /^helios-/);
 });
