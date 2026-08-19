@@ -4,7 +4,7 @@ import { createApp } from "../src/server.js";
 import { loadConfig } from "../src/config.js";
 import { get } from "./helpers/http.js";
 
-test("health endpoint reports RELAY, Helios, and fail-closed outbound", async () => {
+test("health endpoint reports RELAY, Eve, and fail-closed outbound", async () => {
   const app = createApp({
     ...loadConfig(),
     twilioValidateSignature: false,
@@ -26,7 +26,7 @@ test("health endpoint reports RELAY, Helios, and fail-closed outbound", async ()
     };
     assert.equal(res.status, 200);
     assert.equal(body.owner, "RELAY");
-    assert.equal(body.publicVoice, "Helios");
+    assert.equal(body.publicVoice, "Eve");
     assert.equal(body.failClosed, true);
     assert.equal(body.outbound.openDialer, false);
     assert.equal(body.outbound.jobsEnabled, false);

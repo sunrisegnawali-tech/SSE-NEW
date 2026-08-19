@@ -56,4 +56,7 @@ test("spoken doctrine, knowledge, and instructions never name those papers or in
   assert.doesNotMatch(spoken, /\b\d+\s*(aud|dollars?)\b/i);
   assert.match(spoken, /It depends on the eligible system, and we confirm that in the written quote/);
   assert.match(spoken, /heat pump hot water/);
+  assert.match(spoken, /You are Eve/);
+  assert.match(spoken, /Do not invent bill dollars/);
+  assert.match(spoken, /Verify their address and mobile before you go further/);
 });

@@ -1,3 +1,5 @@
+import { PUBLIC_VOICE } from "./doctrine.js";
+
 export type LogLevel = "info" | "warn" | "error";
 
 export function logEvent(
@@ -10,7 +12,7 @@ export function logEvent(
     level,
     event,
     owner: "RELAY",
-    voice: "Helios",
+    voice: PUBLIC_VOICE,
     ...fields,
   });
   if (level === "error") {

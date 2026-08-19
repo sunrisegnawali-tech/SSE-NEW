@@ -54,7 +54,7 @@ export function buildGhlInboundPayload(input: CallTranscriptWrite) {
   assertTestContactOnly(GHL_TEST_CONTACT_ID);
   const direction = input.direction ?? "inbound";
   const lines = [
-    `Helios ${direction} call transcript`,
+    `Eve ${direction} call transcript`,
     `Call SID: ${input.callSid}`,
     input.from ? `Caller: ${input.from}` : undefined,
     input.recordingUrl ? `Recording: ${input.recordingUrl}` : undefined,

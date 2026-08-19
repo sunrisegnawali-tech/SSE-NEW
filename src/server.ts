@@ -251,6 +251,16 @@ export function createApp(
                 clearTwilioPlayback(ws, streamSid);
               }
             },
+            failClosed: (failure) => {
+              logEvent("error", "inbound.grok.fail_closed", {
+                callSid,
+                streamSid,
+                statusCode: failure.statusCode,
+              });
+              if (ws.readyState === ws.OPEN) {
+                ws.close();
+              }
+            },
           },
         });
         return;
@@ -339,7 +349,7 @@ async function safeGhlWrite(
       const caller = line.startsWith("Caller: ");
       memory.append(GHL_TEST_CONTACT_ID, {
         role: caller ? "caller" : "helios",
-        text: line.replace(/^Caller: |^Helios: /, ""),
+        text: line.replace(/^Caller: |^Helios: |^Eve: /, ""),
         direction: transcript.direction ?? "inbound",
       });
     }
