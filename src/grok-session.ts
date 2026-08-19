@@ -1,6 +1,6 @@
 import WebSocket from "ws";
 import type { AppConfig } from "./config.js";
-import { buildHeliosInstructions } from "./helios-prompt.js";
+import { buildHeliosInstructions, type CallDirection } from "./doctrine.js";
 import { CallTranscript } from "./transcript.js";
 
 type TwilioSender = {
@@ -20,11 +20,14 @@ export function grokRealtimeUrl(config: AppConfig): string {
   return url.toString();
 }
 
-export function buildSessionUpdate(config: AppConfig) {
+export function buildSessionUpdate(
+  config: AppConfig,
+  session?: { direction?: CallDirection; memory?: string },
+) {
   return {
     type: "session.update",
     session: {
-      instructions: buildHeliosInstructions(),
+      instructions: buildHeliosInstructions(session),
       voice: config.xaiVoice,
       turn_detection: { type: "server_vad" },
       audio: {
@@ -45,6 +48,10 @@ export function buildSessionUpdate(config: AppConfig) {
           format: { type: "audio/pcmu" },
         },
       },
+      replace: {
+        VEU: "V E U",
+        "1300 130 786": "one three hundred one three zero seven eight six",
+      },
     },
   };
 }
@@ -53,6 +60,8 @@ export function openGrokVoiceSession(input: {
   config: AppConfig;
   transcript: CallTranscript;
   twilio: TwilioSender;
+  direction?: CallDirection;
+  memory?: string;
 }): GrokVoiceSocket {
   if (!input.config.xaiApiKey) {
     throw new Error("XAI_API_KEY is required for a Grok voice session.");
@@ -67,7 +76,14 @@ export function openGrokVoiceSession(input: {
   let sessionReady = false;
 
   grok.on("open", () => {
-    grok.send(JSON.stringify(buildSessionUpdate(input.config)));
+    grok.send(
+      JSON.stringify(
+        buildSessionUpdate(input.config, {
+          direction: input.direction,
+          memory: input.memory,
+        }),
+      ),
+    );
   });
 
   grok.on("message", (raw) => {

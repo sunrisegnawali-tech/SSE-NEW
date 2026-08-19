@@ -19,6 +19,8 @@ export function decideInboundCall(input: {
   if (!isInboundDirection(input.direction)) {
     return { ok: false, reason: "outbound_refused" };
   }
+  // The inbound webhook answers people who contacted us first.
+  // Gated outbound jobs never enter this path.
 
   const from = normalizePhone(input.from);
   if (input.allowedFrom.length === 0) {

@@ -39,6 +39,9 @@ export function loadConfig() {
     ghlTestContactId: process.env.GHL_TEST_CONTACT_ID ?? GHL_TEST_CONTACT_ID,
     ghlWriteEnabled: envFlag("GHL_WRITE_ENABLED", false),
     inboundAllowedFrom: csv("INBOUND_ALLOWED_FROM"),
+    outboundJobsEnabled: envFlag("OUTBOUND_JOBS_ENABLED", false),
+    outboundDialEnabled: envFlag("OUTBOUND_DIAL_ENABLED", false),
+    outboundJobToken: process.env.OUTBOUND_JOB_TOKEN ?? "",
   };
 }
 

@@ -7,6 +7,7 @@ export class CallTranscript {
   readonly callSid: string;
   from?: string;
   recordingUrl?: string;
+  direction?: "inbound" | "outbound";
   private readonly turns: TranscriptTurn[] = [];
   private heliosBuffer = "";
 
