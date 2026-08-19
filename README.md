@@ -28,7 +28,7 @@ This is a testable path. It is not a live customer line. A human attaches an exi
 - A cloned voice
 - A second personality for outbound
 - Talking money, finance, costs, margins, or inventing market prices
-- Naming government scheme papers or their short codes, or speaking a count, price, or trading value for them
+- Naming government scheme papers or their short codes, or speaking a count or market figure for them
 
 ## Voice product used
 

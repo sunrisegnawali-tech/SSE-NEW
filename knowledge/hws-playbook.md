@@ -2,7 +2,7 @@
 
 Lock date: 19 Aug 2026, Melbourne.
 
-Use only these facts. If a fact is not here, it is UNKNOWN. Do not invent market prices. Do not name government scheme papers. Do not give a count, a price, or a trading value for those papers.
+Use only these facts. If a fact is not here, it is UNKNOWN. Do not invent market prices. Do not name government scheme papers. Do not give a count or a market figure for those papers.
 
 ## Who we help
 We only work with people who contact us first. Confirm identity from CRM before you continue. If identity is missing, stop.
