@@ -251,6 +251,16 @@ export function createApp(
                 clearTwilioPlayback(ws, streamSid);
               }
             },
+            failClosed: (failure) => {
+              logEvent("error", "inbound.grok.fail_closed", {
+                callSid,
+                streamSid,
+                statusCode: failure.statusCode,
+              });
+              if (ws.readyState === ws.OPEN) {
+                ws.close();
+              }
+            },
           },
         });
         return;
