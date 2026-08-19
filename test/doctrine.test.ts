@@ -19,8 +19,10 @@ test("inbound and outbound share one doctrine prompt", () => {
   const inbound = buildHeliosInstructions({ direction: "inbound" });
   const outbound = buildHeliosInstructions({ direction: "outbound", memory: "Caller: suburb is Brunswick" });
 
-  assert.equal(inbound.split("## Session")[0].trim(), base);
-  assert.equal(outbound.split("## Session")[0].trim(), base);
+  assert.equal(inbound.includes(base), true);
+  assert.equal(outbound.includes(base), true);
+  assert.match(inbound, /## Verified knowledge/);
+  assert.match(outbound, /## Verified knowledge/);
   assert.match(inbound, /You are Helios/);
   assert.match(outbound, /You are Helios/);
   assert.match(inbound, new RegExp(REFUSAL_PRICE));
@@ -29,6 +31,7 @@ test("inbound and outbound share one doctrine prompt", () => {
   assert.match(base, new RegExp(REFUSAL_UNKNOWN));
   assert.doesNotMatch(base, /Sunrise Gnawali/);
   assert.match(outbound, /Shared memory:\nCaller: suburb is Brunswick/);
+  assert.match(outbound, /Sales consultant close/);
 });
 
 test("consent check fails closed on blocked sources and missing facts", () => {

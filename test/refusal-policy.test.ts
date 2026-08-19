@@ -5,11 +5,13 @@ import { buildSessionUpdate } from "../src/grok-session.js";
 import { loadConfig } from "../src/config.js";
 import {
   REFUSAL_FREE,
+  REFUSAL_GOVERNMENT_SUPPORT,
   REFUSAL_OUTBOUND,
   REFUSAL_PRICE,
   REFUSAL_UNKNOWN,
   containsForbiddenIdentity,
   looksLikePriceOrQualifyClaim,
+  namesCertificates,
 } from "../src/policy.js";
 
 test("Helios prompt includes the locked refusal lines", () => {
@@ -19,9 +21,11 @@ test("Helios prompt includes the locked refusal lines", () => {
   assert.match(prompt, new RegExp(REFUSAL_FREE));
   assert.match(prompt, new RegExp(REFUSAL_OUTBOUND));
   assert.match(prompt, new RegExp(REFUSAL_UNKNOWN));
+  assert.match(prompt, new RegExp(REFUSAL_GOVERNMENT_SUPPORT));
   assert.doesNotMatch(prompt, /Sunrise Gnawali/);
   assert.match(prompt, /Victorian Energy Upgrades/);
   assert.match(prompt, /We are not the Victorian Government/);
+  assert.equal(namesCertificates(prompt), false);
 });
 
 test("Grok session update uses the documented Speech to Speech voice path", () => {
