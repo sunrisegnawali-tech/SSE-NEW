@@ -22,7 +22,7 @@ export function grokRealtimeUrl(config: AppConfig): string {
 
 export function buildSessionUpdate(
   config: AppConfig,
-  session?: { direction?: CallDirection; memory?: string },
+  session?: { direction?: CallDirection; memory?: string; identityKnown?: boolean },
 ) {
   return {
     type: "session.update",
@@ -41,6 +41,9 @@ export function buildSessionUpdate(
               "Sunrise Saves Energy",
               "Victorian Energy Upgrades",
               "VEU",
+              "heat pump",
+              "hot water",
+              "battery",
             ],
           },
         },
@@ -62,6 +65,7 @@ export function openGrokVoiceSession(input: {
   twilio: TwilioSender;
   direction?: CallDirection;
   memory?: string;
+  identityKnown?: boolean;
 }): GrokVoiceSocket {
   if (!input.config.xaiApiKey) {
     throw new Error("XAI_API_KEY is required for a Grok voice session.");
@@ -81,6 +85,7 @@ export function openGrokVoiceSession(input: {
         buildSessionUpdate(input.config, {
           direction: input.direction,
           memory: input.memory,
+          identityKnown: input.identityKnown,
         }),
       ),
     );

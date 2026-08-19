@@ -39,8 +39,10 @@ export function loadConfig() {
     ghlTestContactId: process.env.GHL_TEST_CONTACT_ID ?? GHL_TEST_CONTACT_ID,
     ghlWriteEnabled: envFlag("GHL_WRITE_ENABLED", false),
     inboundAllowedFrom: csv("INBOUND_ALLOWED_FROM"),
-    outboundJobsEnabled: envFlag("OUTBOUND_JOBS_ENABLED", false),
-    outboundDialEnabled: envFlag("OUTBOUND_DIAL_ENABLED", false),
+    twilioFromNumber: (process.env.TWILIO_FROM_NUMBER ?? "").trim(),
+    outboundTestTo: (process.env.OUTBOUND_TEST_TO ?? "").trim(),
+    outboundJobsEnabled: envFlag("OUTBOUND_JOBS_ENABLED", true),
+    outboundDialEnabled: envFlag("OUTBOUND_DIAL_ENABLED", true),
     outboundJobToken: process.env.OUTBOUND_JOB_TOKEN ?? "",
   };
 }

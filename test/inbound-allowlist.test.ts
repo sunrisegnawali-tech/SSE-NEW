@@ -56,7 +56,7 @@ test("inbound webhook allowlist rejects a caller not on the list", async () => {
       From: "+61400000000",
       CallSid: "CA_OK",
     });
-    assert.match(allowed.body, /<Stream url="wss:\/\/helios.test\/media-stream"\/>/);
+    assert.match(allowed.body, /<Stream url="wss:\/\/helios.test\/media-stream">/);
   } finally {
     server.close();
   }

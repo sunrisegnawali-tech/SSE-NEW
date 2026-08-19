@@ -67,8 +67,31 @@ test("there is no open dialer route", async () => {
   }
 });
 
-test("repo does not ship an open Twilio dialer", () => {
-  const files = [
+test("inbound still answers people who contacted us first", async () => {
+  const app = createApp({
+    ...loadConfig(),
+    publicHost: "helios.test",
+    twilioValidateSignature: false,
+  });
+  const server = app.listen(0);
+  const { port } = server.address() as { port: number };
+
+  try {
+    const inbound = await request(port, "/voice", {
+      Direction: "inbound",
+      From: "+61400000000",
+      CallSid: "CA_IN",
+    });
+    assert.equal(inbound.status, 200);
+    assert.match(inbound.body, /<Stream url="wss:\/\/helios.test\/media-stream">/);
+    assert.match(inbound.body, /<Parameter name="direction" value="inbound"\/>/);
+  } finally {
+    server.close();
+  }
+});
+
+test("repo does not ship an open Twilio dialer and never dials 1300", () => {
+  const guarded = [
     "src/server.ts",
     "src/inbound.ts",
     "src/ghl.ts",
@@ -76,13 +99,18 @@ test("repo does not ship an open Twilio dialer", () => {
     "package.json",
   ].map((file) => readFileSync(join(root, file), "utf8"));
 
-  for (const source of files) {
-    assert.doesNotMatch(source, /calls\.create/i);
+  for (const source of guarded) {
     assert.doesNotMatch(source, /\/outbound-twiml/);
     assert.doesNotMatch(source, /outbound-stream/);
   }
 
+  const dialer = readFileSync(join(root, "src/twilio-dial.ts"), "utf8");
+  assert.match(dialer, /calls\.create/);
+  assert.match(dialer, /forbidden_destination/);
+  assert.doesNotMatch(dialer, /to:\s*["']1300/);
+
   assert.equal(isOpenDialerPath("/outbound-twiml"), true);
   assert.equal(isOpenDialerPath("/jobs/outbound"), false);
+  assert.equal(isOpenDialerPath("/voice/outbound"), false);
   assert.match(readFileSync(join(root, "prompts/doctrine.md"), "utf8"), new RegExp(REFUSAL_OUTBOUND));
 });

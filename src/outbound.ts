@@ -1,6 +1,11 @@
 import { GHL_TEST_CONTACT_ID, type AppConfig } from "./config.js";
-import { checkConsent, type ConsentRecord, type FailClosedReason } from "./doctrine.js";
+import { checkConsent, type ConsentRecord, type FailClosedReason, type GateDecision } from "./doctrine.js";
 import { FailClosedError, type CircuitBreaker } from "./reliability.js";
+import {
+  createTwilioDialer,
+  isForbiddenOutboundDestination,
+  type OutboundDialer,
+} from "./twilio-dial.js";
 
 export type OutboundJobRequest = ConsentRecord & {
   reason?: string;
@@ -10,28 +15,65 @@ export type OutboundJobRequest = ConsentRecord & {
 export type OutboundJob = {
   id: string;
   contactId: string;
-  status: "queued" | "blocked" | "ready" | "skipped_no_dial";
+  status: "queued" | "blocked" | "ready" | "skipped_no_dial" | "dialed";
   reason?: FailClosedReason;
   createdAt: string;
+  callSid?: string;
+  to?: string;
 };
 
-export function decideOutboundJob(input: OutboundJobRequest): {
-  ok: boolean;
-  reason?: FailClosedReason;
-} {
+export function decideOutboundJob(input: OutboundJobRequest): GateDecision {
   return checkConsent(input);
 }
 
-export function assertOutboundJobAllowed(config: AppConfig, input: OutboundJobRequest): void {
+export function decideOutboundDial(
+  config: AppConfig,
+  input: OutboundJobRequest,
+): GateDecision & { to?: string; from?: string } {
   if (!config.outboundJobsEnabled) {
-    throw new FailClosedError("outbound_jobs_disabled");
+    return { ok: false, reason: "outbound_jobs_disabled" };
   }
-  const decision = decideOutboundJob(input);
+
+  const consent = decideOutboundJob(input);
+  if (!consent.ok) {
+    return consent;
+  }
+
+  if (input.contactId !== GHL_TEST_CONTACT_ID) {
+    return { ok: false, reason: "contact_not_allowlisted" };
+  }
+
+  if (!config.outboundDialEnabled) {
+    return { ok: false, reason: "outbound_dial_disabled" };
+  }
+
+  const to = (input.to ?? config.outboundTestTo ?? "").trim();
+  if (!to) {
+    return { ok: false, reason: "missing_destination" };
+  }
+  if (isForbiddenOutboundDestination(to)) {
+    return { ok: false, reason: "forbidden_destination" };
+  }
+
+  const from = config.twilioFromNumber.trim();
+  if (!from) {
+    return { ok: false, reason: "missing_caller_id" };
+  }
+  if (isForbiddenOutboundDestination(from)) {
+    return { ok: false, reason: "forbidden_destination" };
+  }
+
+  if (!config.publicHost) {
+    return { ok: false, reason: "missing_public_host" };
+  }
+
+  return { ok: true, to, from };
+}
+
+export function assertOutboundJobAllowed(config: AppConfig, input: OutboundJobRequest): void {
+  const decision = decideOutboundDial(config, input);
   if (!decision.ok) {
     throw new FailClosedError(decision.reason ?? "missing_consent");
-  }
-  if (input.contactId !== GHL_TEST_CONTACT_ID) {
-    throw new FailClosedError("contact_not_allowlisted");
   }
 }
 
@@ -39,9 +81,12 @@ export class OutboundJobQueue {
   private readonly jobs = new Map<string, OutboundJob>();
   private seq = 0;
 
-  constructor(private readonly breaker: CircuitBreaker) {}
+  constructor(
+    private readonly breaker: CircuitBreaker,
+    private readonly dialerFactory: (config: AppConfig) => OutboundDialer = createTwilioDialer,
+  ) {}
 
-  submit(config: AppConfig, input: OutboundJobRequest): OutboundJob {
+  async submit(config: AppConfig, input: OutboundJobRequest): Promise<OutboundJob> {
     if (!this.breaker.allow()) {
       return this.store({
         id: this.nextId(),
@@ -62,25 +107,64 @@ export class OutboundJobQueue {
       });
     }
 
-    const decision = decideOutboundJob(input);
-    if (!decision.ok) {
+    const consent = decideOutboundJob(input);
+    if (!consent.ok) {
       return this.store({
         id: this.nextId(),
         contactId: input.contactId ?? "",
         status: "blocked",
-        reason: decision.reason,
+        reason: consent.reason,
         createdAt: new Date().toISOString(),
       });
     }
 
-    const job: OutboundJob = {
-      id: this.nextId(),
-      contactId: GHL_TEST_CONTACT_ID,
-      status: config.outboundDialEnabled ? "ready" : "skipped_no_dial",
-      createdAt: new Date().toISOString(),
-    };
-    this.breaker.recordSuccess();
-    return this.store(job);
+    if (!config.outboundDialEnabled) {
+      this.breaker.recordSuccess();
+      return this.store({
+        id: this.nextId(),
+        contactId: GHL_TEST_CONTACT_ID,
+        status: "skipped_no_dial",
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    const dial = decideOutboundDial(config, input);
+    if (!dial.ok) {
+      return this.store({
+        id: this.nextId(),
+        contactId: input.contactId ?? GHL_TEST_CONTACT_ID,
+        status: "blocked",
+        reason: dial.reason,
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    try {
+      const result = await this.dialerFactory(config).createCall({
+        to: dial.to ?? "",
+        from: dial.from ?? "",
+        twimlUrl: `https://${config.publicHost}/voice/outbound`,
+        statusCallbackUrl: `https://${config.publicHost}/voice/status`,
+      });
+      this.breaker.recordSuccess();
+      return this.store({
+        id: this.nextId(),
+        contactId: GHL_TEST_CONTACT_ID,
+        status: "dialed",
+        createdAt: new Date().toISOString(),
+        callSid: result.sid,
+        to: result.to,
+      });
+    } catch {
+      this.breaker.recordFailure();
+      return this.store({
+        id: this.nextId(),
+        contactId: GHL_TEST_CONTACT_ID,
+        status: "blocked",
+        reason: "dial_failed",
+        createdAt: new Date().toISOString(),
+      });
+    }
   }
 
   recordDialFailure(): void {

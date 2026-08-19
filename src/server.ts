@@ -3,19 +3,24 @@ import expressWs from "express-ws";
 import twilio from "twilio";
 import type { IncomingHttpHeaders } from "node:http";
 import { GHL_TEST_CONTACT_ID, loadConfig, type AppConfig } from "./config.js";
-import { DOCTRINE_VERSION, INTERNAL_OWNER, PUBLIC_VOICE } from "./doctrine.js";
+import { DOCTRINE_VERSION, INTERNAL_OWNER, PUBLIC_VOICE, type CallDirection } from "./doctrine.js";
 import { writeTestContactConversation } from "./ghl.js";
 import { openGrokVoiceSession, type GrokVoiceSocket } from "./grok-session.js";
 import { decideInboundCall, rejectTwiml } from "./inbound.js";
+import { loadKnowledge } from "./knowledge.js";
 import { logEvent } from "./logger.js";
 import { SharedMemory } from "./memory.js";
 import { OutboundJobQueue } from "./outbound.js";
+import type { OutboundDialer } from "./twilio-dial.js";
 import { CircuitBreaker } from "./reliability.js";
 import { CallTranscript } from "./transcript.js";
 import { inboundStreamTwiml } from "./twiml.js";
 import { clearTwilioPlayback, sendTwilioMedia, type TwilioMediaEvent } from "./twilio-media.js";
 
-export function createApp(config: AppConfig = loadConfig()) {
+export function createApp(
+  config: AppConfig = loadConfig(),
+  deps: { outboundDialer?: OutboundDialer } = {},
+) {
   const { app } = expressWs(express());
   app.use(express.urlencoded({ extended: false }));
   app.use(express.json());
@@ -28,7 +33,11 @@ export function createApp(config: AppConfig = loadConfig()) {
     windowMs: 60_000,
     cooldownMs: 300_000,
   });
-  const outboundJobs = new OutboundJobQueue(outboundBreaker);
+  const outboundJobs = new OutboundJobQueue(
+    outboundBreaker,
+    deps.outboundDialer ? () => deps.outboundDialer as OutboundDialer : undefined,
+  );
+  const knowledge = loadKnowledge();
 
   app.get("/health", (_req, res) => {
     const circuit = outboundBreaker.snapshot();
@@ -42,10 +51,16 @@ export function createApp(config: AppConfig = loadConfig()) {
       voice: config.xaiVoice,
       failClosed: true,
       ghlWriteEnabled: config.ghlWriteEnabled,
+      knowledge: {
+        files: knowledge.files,
+        missing: knowledge.missing,
+      },
       outbound: {
         jobsEnabled: config.outboundJobsEnabled,
         dialEnabled: config.outboundDialEnabled,
+        allowlistedContactOnly: GHL_TEST_CONTACT_ID,
         openDialer: false,
+        neverDial1300: true,
         circuit,
       },
     });
@@ -89,6 +104,37 @@ export function createApp(config: AppConfig = loadConfig()) {
         publicHost: host,
         recordCalls: config.recordCalls,
         recordingCallbackUrl: `${publicHttpUrl(config, req, "/voice/recording")}`,
+        direction: "inbound",
+      }),
+    );
+  });
+
+  app.post("/voice/outbound", (req, res) => {
+    if (!validTwilioSignature(config, req.headers, publicHttpUrl(config, req, "/voice/outbound"), req.body)) {
+      res.status(403).type("text/plain").send("Forbidden");
+      return;
+    }
+
+    const host = resolvePublicHost(config, req);
+    if (!host) {
+      res.status(500).type("text/plain").send("PUBLIC_HOST is required so Twilio can open the media stream.");
+      return;
+    }
+
+    const callSid = String(req.body.CallSid ?? "");
+    if (callSid) {
+      const transcript = transcripts.get(callSid) ?? new CallTranscript(callSid);
+      transcript.direction = "outbound";
+      transcripts.set(callSid, transcript);
+    }
+
+    logEvent("info", "outbound.twiml", { callSid });
+    res.type("text/xml").send(
+      inboundStreamTwiml({
+        publicHost: host,
+        recordCalls: config.recordCalls,
+        recordingCallbackUrl: `${publicHttpUrl(config, req, "/voice/recording")}`,
+        direction: "outbound",
       }),
     );
   });
@@ -119,14 +165,14 @@ export function createApp(config: AppConfig = loadConfig()) {
     res.status(204).end();
   });
 
-  app.post("/jobs/outbound", (req, res) => {
+  app.post("/jobs/outbound", async (req, res) => {
     if (!validJobToken(config, req.headers)) {
       logEvent("warn", "outbound.job.unauthorized", {});
       res.status(401).json({ ok: false, reason: "unauthorized" });
       return;
     }
 
-    const job = outboundJobs.submit(config, {
+    const job = await outboundJobs.submit(config, {
       contactId: String(req.body.contactId ?? ""),
       identityKnown: Boolean(req.body.identityKnown),
       ghlContactExists: Boolean(req.body.ghlContactExists),
@@ -145,8 +191,8 @@ export function createApp(config: AppConfig = loadConfig()) {
     res.status(job.status === "blocked" ? 409 : 202).json({
       ok: job.status !== "blocked",
       job,
-      dialed: false,
-      note: "Gated job only. This is not an open dialer and does not buy or dial a live customer number.",
+      dialed: job.status === "dialed",
+      note: "Gated test-contact dial only. Not an open dialer. Never dials 1300. Does not buy a number.",
     });
   });
 
@@ -179,14 +225,20 @@ export function createApp(config: AppConfig = loadConfig()) {
       if (message.event === "start") {
         streamSid = message.start?.streamSid ?? "";
         callSid = message.start?.callSid ?? "";
+        const customDirection = message.start?.customParameters?.direction;
+        const direction: CallDirection =
+          customDirection === "outbound" || customDirection === "inbound"
+            ? customDirection
+            : "inbound";
         const transcript = transcripts.get(callSid) ?? new CallTranscript(callSid || streamSid);
-        transcript.direction = transcript.direction ?? "inbound";
+        transcript.direction = transcript.direction ?? direction;
         transcripts.set(callSid || streamSid, transcript);
 
         grok = openGrokVoiceSession({
           config,
           transcript,
           direction: transcript.direction,
+          identityKnown: Boolean(memory.render(GHL_TEST_CONTACT_ID)),
           memory: memory.render(GHL_TEST_CONTACT_ID),
           twilio: {
             sendMedia: (payload) => {

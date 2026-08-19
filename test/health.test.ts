@@ -21,7 +21,8 @@ test("health endpoint reports RELAY, Helios, and fail-closed outbound", async ()
       owner: string;
       publicVoice: string;
       failClosed: boolean;
-      outbound: { openDialer: boolean; jobsEnabled: boolean; dialEnabled: boolean };
+      knowledge: { files: string[]; missing: string[] };
+      outbound: { openDialer: boolean; jobsEnabled: boolean; dialEnabled: boolean; neverDial1300: boolean };
     };
     assert.equal(res.status, 200);
     assert.equal(body.owner, "RELAY");
@@ -30,6 +31,9 @@ test("health endpoint reports RELAY, Helios, and fail-closed outbound", async ()
     assert.equal(body.outbound.openDialer, false);
     assert.equal(body.outbound.jobsEnabled, false);
     assert.equal(body.outbound.dialEnabled, false);
+    assert.equal(body.outbound.neverDial1300, true);
+    assert.ok(body.knowledge.files.includes("hws-playbook.md"));
+    assert.deepEqual(body.knowledge.missing, []);
   } finally {
     server.close();
   }
